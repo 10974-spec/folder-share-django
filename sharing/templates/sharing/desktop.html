@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="windows-desktop">
+    <!-- Desktop Icons -->
+    <div class="desktop-icons" id="desktop-icons">
+        {% for item in shared_items %}
+        <div class="desktop-icon draggable-item" draggable="true" data-item-id="{{ item.id }}">
+            <div class="icon-image">
+                {% if item.item_type == 'file' %}
+                <img src="{% static 'images/file-icon.png' %}" alt="File">
+                {% else %}
+                <img src="{% static 'images/folder-icon.png' %}" alt="Folder">
+                {% endif %}
+            </div>
+            <span class="icon-label">{{ item.name }}</span>
+        </div>
+        {% endfor %}
+        
+        <!-- Share Item Icon -->
+        <div class="desktop-icon" onclick="openShareWindow()">
+            <div class="icon-image">
+                <img src="{% static 'images/share-icon.png' %}" alt="Share">
+            </div>
+            <span class="icon-label">Share Item</span>
+        </div>
+    </div>
+
+    <!-- User Info - Top Right -->
+    <div class="user-info-panel">
+        <div class="user-avatar">{{ user.username|first|upper }}</div>
+        <div class="user-details">
+            <div class="username">{{ user.username }}</div>
+            <div class="user-stats">{{ total_shared }} items shared</div>
+        </div>
+    </div>
+
+    <!-- Share Window -->
+    <div id="share-window" class="window" style="top: 150px; left: 300px; display: none; width: 500px;">
+        <div class="window-header">
+            <span class="window-title">📁 Share New Item</span>
+            <div class="window-controls">
+                <button class="window-btn minimize">−</button>
+                <button class="window-btn maximize">□</button>
+                <button class="window-btn close" onclick="closeShareWindow()">×</button>
+            </div>
+        </div>
+        <div class="window-content">
+            <form method="post" action="{% url 'share_item' %}" enctype="multipart/form-data" class="windows-form">
+                {% csrf_token %}
+                
+                <div class="form-section">
+                    <label class="form-label">Item Details</label>
+                    <div class="form-group">
+                        <input type="text" name="name" class="form-input" required placeholder="Item name">
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <label class="form-label">Item Type</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="item_type" value="file" checked>
+                            <span class="radio-custom"></span>
+                            File
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="item_type" value="folder">
+                            <span class="radio-custom"></span>
+                            Folder
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-section" id="file-section">
+                    <label class="form-label">File Upload</label>
+                    <div class="file-upload">
+                        <input type="file" name="file" class="file-input">
+                    </div>
+                </div>
+
+                <div class="form-section" id="folder-section" style="display: none;">
+                    <label class="form-label">Folder Path</label>
+                    <div class="form-group">
+                        <input type="text" name="folder_path" class="form-input" placeholder="C:\Path\To\Folder">
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <label class="form-label">Sharing Options</label>
+                    <div class="sharing-options">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="is_public" value="true">
+                            <span class="checkbox-custom"></span>
+                            Share with everyone (Public)
+                        </label>
+                    </div>
+                    
+                    <div class="user-sharing">
+                        <label class="form-label">Or share with specific users:</label>
+                        <input type="text" class="form-input" placeholder="Type username and press Enter" 
+                               onkeypress="addUserTag(event)">
+                        <div id="user-tags" class="user-tags-container"></div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeShareWindow()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Share Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Taskbar -->
+    <div class="taskbar">
+        <div class="start-menu">
+            <button class="start-button" onclick="toggleStartMenu()">
+                <span class="start-icon">🚀</span>
+                Start
+            </button>
+        </div>
+        
+        <div class="system-tray">
+            <div class="tray-time" id="clock"></div>
+            <form method="post" action="{% url 'logout' %}" class="logout-form">
+                {% csrf_token %}
+                <button type="submit" class="logout-btn">🚪 Logout</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Start Menu (Hidden by default) -->
+    <div id="start-menu" class="start-menu-panel" style="display: none;">
+        <div class="start-menu-content">
+            <div class="start-menu-header">
+                <div class="user-welcome">Welcome, {{ user.username }}!</div>
+            </div>
+            <div class="start-menu-items">
+                <a href="#" class="start-menu-item" onclick="openShareWindow()">
+                    <span class="item-icon">📁</span>
+                    Share Item
+                </a>
+                <a href="#" class="start-menu-item">
+                    <span class="item-icon">⚙️</span>
+                    Settings
+                </a>
+                <a href="#" class="start-menu-item">
+                    <span class="item-icon">❓</span>
+                    Help
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Item type toggle
+document.querySelectorAll('input[name="item_type"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        document.getElementById('file-section').style.display = 
+            this.value === 'file' ? 'block' : 'none';
+        document.getElementById('folder-section').style.display = 
+            this.value === 'folder' ? 'block' : 'none';
+    });
+});
+
+// User tags functionality
+function addUserTag(event) {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        const input = event.target;
+        const username = input.value.trim();
+        
+        if (username) {
+            const tagsContainer = document.getElementById('user-tags');
+            const tag = document.createElement('div');
+            tag.className = 'user-tag';
+            tag.innerHTML = `
+                ${username}
+                <span class="tag-remove" onclick="this.parentElement.remove()">×</span>
+            `;
+            tagsContainer.appendChild(tag);
+            input.value = '';
+        }
+    }
+}
+
+// Window management
+function openShareWindow() {
+    document.getElementById('share-window').style.display = 'block';
+    document.getElementById('start-menu').style.display = 'none';
+}
+
+function closeShareWindow() {
+    document.getElementById('share-window').style.display = 'none';
+}
+
+function toggleStartMenu() {
+    const menu = document.getElementById('start-menu');
+    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+    document.getElementById('share-window').style.display = 'none';
+}
+
+// Close menus when clicking outside
+document.addEventListener('click', function(event) {
+    if (!event.target.closest('.start-menu') && !event.target.closest('.start-menu-panel')) {
+        document.getElementById('start-menu').style.display = 'none';
+    }
+});
+
+// Clock update
+function updateClock() {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString();
+    const timeStr = now.toLocaleTimeString();
+    document.getElementById('clock').textContent = `${dateStr} ${timeStr}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+</script>
+{% endblock %}

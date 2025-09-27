@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="windows-auth-container">
+    <div class="windows-auth-window">
+        <div class="windows-auth-header">
+            <div class="d-flex align-items-center">
+                <span style="margin-right: 10px;">📁</span>
+                FolderShare - Create Account
+            </div>
+        </div>
+        
+        <div class="windows-auth-content">
+            <div class="windows-logo">
+                <div class="windows-logo-icon">FS</div>
+                <h3 style="color: #245ed1; margin: 0;">FolderShare</h3>
+                <p style="color: #666; margin: 5px 0 0;">Windows 7 Style File Sharing</p>
+            </div>
+            
+            {% if form.errors %}
+            <div class="alert alert-danger" style="background: #ffebee; border: 1px solid #f44336; color: #c62828; padding: 10px; border-radius: 4px; margin-bottom: 20px;">
+                Please correct the errors below.
+            </div>
+            {% endif %}
+            
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="windows-form-group">
+                    <label style="display: block; margin-bottom: 5px; font-weight: bold; color: #333;">Username:</label>
+                    <input type="text" name="username" class="windows-form-control" required 
+                           placeholder="Enter your username" value="{{ form.username.value|default:'' }}">
+                    {% if form.username.errors %}
+                    <div style="color: #d32f2f; font-size: 12px; margin-top: 5px;">
+                        {{ form.username.errors }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="windows-form-group">
+                    <label style="display: block; margin-bottom: 5px; font-weight: bold; color: #333;">Password:</label>
+                    <input type="password" name="password1" class="windows-form-control" required 
+                           placeholder="Create a password">
+                    {% if form.password1.errors %}
+                    <div style="color: #d32f2f; font-size: 12px; margin-top: 5px;">
+                        {{ form.password1.errors }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="windows-form-group">
+                    <label style="display: block; margin-bottom: 5px; font-weight: bold; color: #333;">Confirm Password:</label>
+                    <input type="password" name="password2" class="windows-form-control" required 
+                           placeholder="Confirm your password">
+                    {% if form.password2.errors %}
+                    <div style="color: #d32f2f; font-size: 12px; margin-top: 5px;">
+                        {{ form.password2.errors }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <button type="submit" class="windows-btn windows-btn-primary">
+                    Create Account
+                </button>
+            </form>
+            
+            <div class="windows-auth-footer">
+                <p style="margin: 0; color: #666;">
+                    Already have an account? 
+                    <a href="{% url 'login' %}" style="color: #245ed1; text-decoration: none; font-weight: bold;">
+                        Sign In
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
